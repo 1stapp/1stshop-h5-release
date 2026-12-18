@@ -76,3 +76,12 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+
+      - name: Report to 1stShop
+        if: success()
+        run: node scripts/report.mjs --platform ios
+        env:
+          SHOP_ID: ${{ secrets.SHOP_ID }}
+          APP_BUILD_KEY: ${{ secrets.APP_BUILD_KEY }}
+          BUILD_NUMBER: ${{ steps.prep.outputs.build_number }}
+          VERSION: ${{ steps.prep.outputs.version }}

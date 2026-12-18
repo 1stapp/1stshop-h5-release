@@ -42,7 +42,7 @@ const buildNumber = Math.max(1, parseInt(process.env.BUILD_NUMBER || '1', 10) ||
 console.log(`取店铺 ${shopId} 的 App 配置…`);
 let res;
 try {
-  res = await fetch(`${apiBase}/api/public/native-app/${shopId}/build-config`, { headers: { 'X-App-Build-Key': buildKey } });
+  res = await fetch(`${apiBase}/api/public/native-app/${shopId}/build-config?platform=${platform}`, { headers: { 'X-App-Build-Key': buildKey } });
 } catch (e) {
   fail(`连不上平台接口：${e.message}`);
 }

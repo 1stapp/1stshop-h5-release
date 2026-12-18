@@ -87,3 +87,12 @@ jobs:
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
           track: internal
           status: ${{ inputs.play_status }}
+
+      - name: Report to 1stShop
+        if: success()
+        run: node scripts/report.mjs --platform android
+        env:
+          SHOP_ID: ${{ secrets.SHOP_ID }}
+          APP_BUILD_KEY: ${{ secrets.APP_BUILD_KEY }}
+          BUILD_NUMBER: ${{ steps.prep.outputs.build_number }}
+          VERSION: ${{ steps.prep.outputs.version }}
