@@ -6,7 +6,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/static/logo.png" />
     <script>
-      var coverSupport = 'CSS' in window && typeof CSS.supports === 'function' && (CSS.supports('top: env(a)') ||
+      // 海外商户 App（出包时在这段前面注入 window.__1STSHOP_APP__，utils/nativeApp.ts）不铺满状态栏：商城的自绘顶部按「没有状态栏」写的
+      var coverSupport = !window.__1STSHOP_APP__ && 'CSS' in window && typeof CSS.supports === 'function' && (CSS.supports('top: env(a)') ||
         CSS.supports('top: constant(a)'))
       document.write(
         '<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0' +
@@ -29,7 +30,7 @@
     <!--preload-links-->
     <!--app-context-->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script type="module" crossorigin src="/assets/index-dynAt2iN.js"></script>
+    <script type="module" crossorigin src="/assets/index-BhKKN_Q5.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-BSPrid_x.css">
   </head>
   <body>
