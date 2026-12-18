@@ -1,0 +1,28 @@
+{
+  "name": "1stshop-native-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "海外商户 App 模板（海外商城 H5 + Capacitor），由商户 GitHub 仓库的 workflow 出包，见 docs/native-app-design.md",
+  "type": "module",
+  "scripts": {
+    "prepare-app": "node scripts/prepare.mjs",
+    "patch-native": "node scripts/patch-native.mjs",
+    "test": "node --test scripts/"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

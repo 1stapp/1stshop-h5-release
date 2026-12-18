@@ -1,0 +1,89 @@
+# 可复用 workflow：出 Android 包（AAB），可选直接传到 Google Play。
+# 商户仓库里的 build-app.yml 用 `uses: 1stapp/1stshop-h5-release/.github/workflows/android.yml@app` + `secrets: inherit` 调用。
+# 需要的 Secrets：SHOP_ID、APP_BUILD_KEY、ANDROID_KEYSTORE_BASE64、ANDROID_KEYSTORE_PASSWORD、ANDROID_KEY_ALIAS、ANDROID_KEY_PASSWORD；
+# 可选 PLAY_SERVICE_ACCOUNT_JSON（填了就自动上传到 Play「内部测试」）。
+name: Build Android
+on:
+  workflow_call:
+    inputs:
+      play_status:
+        description: 上传到 Google Play 后的发布状态（还没正式发布过的 App 只能用 draft）
+        type: string
+        default: draft
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' }}
+    steps:
+      - name: Check secrets
+        if: env.HAS_KEY != 'true'
+        run: |
+          echo "::error::Missing Android signing secrets. Run the 'Generate Android upload key' workflow first, then add ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD to Settings → Secrets and variables → Actions."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          repository: 1stapp/1stshop-h5-release
+          ref: app
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+
+      - name: Prepare app (fetch shop config, icons)
+        id: prep
+        run: node scripts/prepare.mjs --platform android
+        env:
+          SHOP_ID: ${{ secrets.SHOP_ID }}
+          APP_BUILD_KEY: ${{ secrets.APP_BUILD_KEY }}
+          BUILD_NUMBER: ${{ github.run_number }}
+
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx capacitor-assets generate --android --assetPath assets
+          node scripts/patch-native.mjs --platform android
+          npx cap sync android
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+
+      - name: Build signed AAB
+        working-directory: android
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+
+      - name: Save AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ steps.prep.outputs.version }}-${{ steps.prep.outputs.build_number }}
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      - name: Upload to Google Play (internal testing)
+        if: env.HAS_PLAY == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ steps.prep.outputs.bundle_id }}
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: ${{ inputs.play_status }}

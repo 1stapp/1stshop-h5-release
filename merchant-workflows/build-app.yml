@@ -1,0 +1,27 @@
+# 放在你自己的私有仓库：.github/workflows/build-app.yml
+# 运行：仓库页面 → Actions → Build App → Run workflow
+name: Build App
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which app to build
+        type: choice
+        options: [both, android, ios]
+        default: both
+      play_status:
+        description: Google Play release status (use draft until your app has been published once)
+        type: choice
+        options: [draft, completed]
+        default: draft
+jobs:
+  android:
+    if: inputs.platform != 'ios'
+    uses: 1stapp/1stshop-h5-release/.github/workflows/android.yml@app
+    with:
+      play_status: ${{ inputs.play_status }}
+    secrets: inherit
+  ios:
+    if: inputs.platform != 'android'
+    uses: 1stapp/1stshop-h5-release/.github/workflows/ios.yml@app
+    secrets: inherit

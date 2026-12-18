@@ -1,0 +1,53 @@
+# 可复用 workflow：生成 Android 上传密钥（只需要运行一次）。
+# 结果是一个只保留 1 天的私有产物 android-upload-key：里面的 secrets.txt 写着要填进 GitHub Secrets 的 4 个值，
+# upload.jks 是密钥文件本身，请另外保存好（丢了可以在 Google Play 后台申请重置上传密钥）。
+# 只能在私有仓库里运行（公开仓库的产物任何人都能下载）。
+name: Generate Android upload key
+on:
+  workflow_call:
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse public repositories
+        if: github.event.repository.private != true
+        run: |
+          echo "::error::This repository is public. Create a PRIVATE repository for your app, otherwise anyone could download your signing key."
+          exit 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Generate key
+        run: |
+          set +x
+          DIR="$RUNNER_TEMP/key"
+          mkdir -p "$DIR"
+          PASS="$(openssl rand -hex 24)"
+          echo "::add-mask::$PASS"
+          keytool -genkeypair -v -keystore "$DIR/upload.jks" -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000 \
+            -storepass "$PASS" -keypass "$PASS" -dname "CN=${{ github.repository_owner }}" > /dev/null 2>&1
+          {
+            echo "Add these 4 values in GitHub: Settings → Secrets and variables → Actions → New repository secret"
+            echo
+            echo "ANDROID_KEYSTORE_PASSWORD"
+            echo "$PASS"
+            echo
+            echo "ANDROID_KEY_ALIAS"
+            echo "upload"
+            echo
+            echo "ANDROID_KEY_PASSWORD"
+            echo "$PASS"
+            echo
+            echo "ANDROID_KEYSTORE_BASE64"
+            base64 -w 0 "$DIR/upload.jks"
+            echo
+          } > "$DIR/secrets.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-upload-key
+          path: ${{ runner.temp }}/key/
+          retention-days: 1

@@ -1,0 +1,8 @@
+# 放在你自己的私有仓库：.github/workflows/android-key.yml（只需要运行一次）
+# 运行：仓库页面 → Actions → Generate Android upload key → Run workflow，完成后在运行页面底部下载 android-upload-key
+name: Generate Android upload key
+on:
+  workflow_dispatch:
+jobs:
+  key:
+    uses: 1stapp/1stshop-h5-release/.github/workflows/android-key.yml@app

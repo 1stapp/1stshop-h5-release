@@ -1,0 +1,78 @@
+# 可复用 workflow：出 iOS 包并上传到 TestFlight（App Store Connect）。
+# 商户仓库里的 build-app.yml 用 `uses: 1stapp/1stshop-h5-release/.github/workflows/ios.yml@app` + `secrets: inherit` 调用。
+# 需要的 Secrets：SHOP_ID、APP_BUILD_KEY、APPLE_TEAM_ID、ASC_KEY_ID、ASC_ISSUER_ID、ASC_KEY_P8（App Store Connect API 密钥 .p8 文件的全部内容，角色选「管理」）。
+# 签名用 Xcode 自动签名（-allowProvisioningUpdates + API 密钥），不用手动导出证书和描述文件。
+name: Build iOS
+on:
+  workflow_call:
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      HAS_ASC: ${{ secrets.APPLE_TEAM_ID != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8 != '' }}
+    steps:
+      - name: Check secrets
+        if: env.HAS_ASC != 'true'
+        run: |
+          echo "::error::Missing Apple secrets: APPLE_TEAM_ID / ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8. See the App launch guide in the help center."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          repository: 1stapp/1stshop-h5-release
+          ref: app
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Prepare app (fetch shop config, icons)
+        id: prep
+        run: node scripts/prepare.mjs --platform ios
+        env:
+          SHOP_ID: ${{ secrets.SHOP_ID }}
+          APP_BUILD_KEY: ${{ secrets.APP_BUILD_KEY }}
+          BUILD_NUMBER: ${{ github.run_number }}
+
+      - name: Create iOS project
+        run: |
+          xcodebuild -version
+          npx cap add ios
+          npx capacitor-assets generate --ios --assetPath assets
+          node scripts/patch-native.mjs --platform ios
+          npx cap sync ios
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+
+      - name: Archive and upload to TestFlight
+        run: |
+          KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s' "$ASC_KEY_P8" > "$KEY_PATH"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            "${AUTH[@]}" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic archive
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+          rm -f "$KEY_PATH"
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
