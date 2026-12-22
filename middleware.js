@@ -40,9 +40,15 @@ export const config = {
   ],
 };
 
-/** 国内 API；海外站域名为 *.1stshops.com（海外目前部署在 Cloudflare Pages，不经过这里，留着以防迁移） */
+/**
+ * 问哪个 API：EdgeOne Pages 项目的环境变量 H5_API_BASE（如 https://api.1stshop.cn）优先，
+ * 加地区 / 换域名时改环境变量即可，不用改代码。没配时（商户 fork 到自己的 EdgeOne 一般不会配）按访问域名猜：
+ * 海外的门户主域名 *.1stshops.com、店铺子域名 *.1stshop.net → 海外 API，其余 → 国内 API。
+ */
+let envApiBase = '';
 function apiBase(host) {
-  return /(^|\.)1stshops\.com$/i.test(host) ? 'https://api.1stshops.com' : 'https://api.1stshop.cn';
+  if (envApiBase) return envApiBase;
+  return /(^|\.)(1stshops\.com|1stshop\.net)$/i.test(host) ? 'https://api.1stshops.com' : 'https://api.1stshop.cn';
 }
 
 /** 带超时的 fetch：API 慢的时候不拖慢页面，超时就当没有 */
@@ -209,6 +215,7 @@ async function handlePage(url, host) {
 
 export async function middleware(context) {
   const { request, next } = context;
+  envApiBase = String((context.env && context.env.H5_API_BASE) || '').trim().replace(/\/+$/, '');
   try {
     const url = new URL(request.url);
     const host = url.hostname.toLowerCase();
