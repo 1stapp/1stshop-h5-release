@@ -1,0 +1,1 @@
+.animate-fade-in[data-v-f016f045]{animation:fadeIn-f016f045 .4s ease-out}@keyframes fadeIn-f016f045{0%{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}.animate-spin[data-v-f016f045]{animation:spin-f016f045 1s linear infinite}@keyframes spin-f016f045{0%{transform:rotate(0)}to{transform:rotate(360deg)}}

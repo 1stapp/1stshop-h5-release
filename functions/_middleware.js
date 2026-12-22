@@ -141,8 +141,16 @@ async function withSeo(pageRes, host, url) {
   });
 }
 
+/**
+ * Pages 会把 /pages/store/index 这类以 index 结尾的网址 308 跳转成 /pages/store/，商城路由认不出就白屏。
+ * 这类页面直接取首页的 index.html（单页应用，所有页面同一份），网址不变。
+ */
+const INDEX_PAGE_RE = /^\/pages\/(?:.+\/)?index$/;
+
 export async function onRequest(context) {
-  const { request, next } = context;
+  const { request } = context;
+  const indexPage = (request.method === 'GET' || request.method === 'HEAD') && INDEX_PAGE_RE.test(new URL(request.url).pathname);
+  const next = () => (indexPage ? context.next(new Request(new URL('/', request.url), request)) : context.next());
   // 经过平台 Worker 的请求 / 不在 Cloudflare 上：交给别处
   if (!request.cf || request.headers.get('X-Customer-Domain')) return next();
   API = String((context.env && context.env.H5_API_BASE) || '').trim().replace(/\/+$/, '') || DEFAULT_API;
