@@ -13,6 +13,15 @@
         '<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0' +
         (coverSupport ? ', viewport-fit=cover' : '') + '" />')
     </script>
+    <script>
+      // Cloudflare Pages 会把 /pages/store/index 跳转成 /pages/store/（308，浏览器会长期记住），商城路由认不出就白屏：进来先补回 index。
+      // /pages/ 是 /pages/index/index 被去掉两次 index 的结果
+      (function () {
+        var p = location.pathname;
+        if (!/^\/pages\/(?:.+\/)?$/.test(p)) return;
+        history.replaceState(history.state, '', (p === '/pages/' ? '/pages/index/' : p) + 'index' + location.search + location.hash);
+      })();
+    </script>
     <title></title>
     <script>
       // 用上次打开时存下的店铺名和 logo 先设好标题、标签图标（App.vue 存的 h5_head），避免每次刷新先闪平台默认 logo。
@@ -29,9 +38,18 @@
     </script>
     <!--preload-links-->
     <!--app-context-->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script type="module" crossorigin src="/assets/index-BBVkK8Lw.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BSPrid_x.css">
+    <script>
+      // Telegram 小程序的脚本只在 Telegram 里打开时加载（App.vue 靠它自动登录，要在商城启动前就绪，所以同步写入）。
+      // 其它情况不加载：国内连不上 telegram.org，同步脚本会把整个页面卡住。
+      // Telegram 打开时网址 # 后面带 tgWebApp… 参数；刷新 / 站内换页后没有了，看该脚本自己存在 sessionStorage 的记录
+      (function () {
+        var inTelegram = /tgWebApp(Data|Version|Platform)=/.test(location.hash) || !!window.TelegramWebviewProxy;
+        try { inTelegram = inTelegram || /"tgWebApp(Data|Version|Platform)"/.test(sessionStorage.getItem('__telegram__initParams') || ''); } catch (e) {}
+        if (inTelegram) document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-DrDhDxzP.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CCzVKl98.css">
   </head>
   <body>
     <div id="app"><!--app-html--></div>
