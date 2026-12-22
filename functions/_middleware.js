@@ -7,14 +7,16 @@
  *   - /sitemap.xml、/robots.txt、/llms.txt、搜索引擎站长平台验证文件：按商户返回
  *   （/ads.txt 在 functions/ads.txt.js）
  *
- * 平台子域名（*.1stshops.com）和 CNAME 到 shop.1stshops.com 的自定义域名先经过 Worker「1stshop-h5-router」
+ * 店铺子域名（*.{SHOP_SUBDOMAIN_DOMAIN}，海外 1stshop.net）和 CNAME 到 shop.1stshop.net 的自定义域名先经过 Worker「1stshop-h5-router」
  * （仓库存档 cloudflare/h5-router.js），那里已经做了这些事，并且对 Pages 的结果做了不分域名的共享缓存；
  * 那个 Worker 转发时带 X-Customer-Domain 请求头，这里见到就直接放行（在这里改写会被共享缓存串到别的店）。
  *
  * 只在 Cloudflare 上运行（请求带 request.cf）；万一 EdgeOne 也执行到这里就放行，国内由 middleware.js 处理。
  * 任何一步出错都返回原来的静态页面，不影响商城打开。
  */
-const API = 'https://api.1stshops.com'; // functions/ 只发布到海外 global 分支
+// functions/ 只发布到海外 global 分支。Pages 项目的环境变量 H5_API_BASE 优先（加地区 / 换域名时改它），没配用海外 API
+const DEFAULT_API = 'https://api.1stshops.com';
+let API = DEFAULT_API;
 
 const isAsset = (pathname) => /\.[a-z0-9]{1,8}$/i.test(pathname);
 const SITE_VERIFY_RE = /^\/(baidu_verify_[A-Za-z0-9_-]+\.html|google[0-9a-f]+\.html|BingSiteAuth\.xml|sogousiteverification\.txt|bdunion\.txt)$/;
@@ -143,6 +145,7 @@ export async function onRequest(context) {
   const { request, next } = context;
   // 经过平台 Worker 的请求 / 不在 Cloudflare 上：交给别处
   if (!request.cf || request.headers.get('X-Customer-Domain')) return next();
+  API = String((context.env && context.env.H5_API_BASE) || '').trim().replace(/\/+$/, '') || DEFAULT_API;
   try {
     const url = new URL(request.url);
     const host = url.hostname.toLowerCase();
