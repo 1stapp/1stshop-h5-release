@@ -1,0 +1,1 @@
+import{T as e,M as o}from"./index-BtquQwFP.js";const t="store_delivery_choice";function n(o){e(t,{mode:o,at:Date.now()})}function s(){const e=o(t);return!!e&&"self"===e.mode&&Date.now()-Number(e.at||0)<216e5}export{s as p,n as s};
