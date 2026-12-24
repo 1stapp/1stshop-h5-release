@@ -1,1 +1,0 @@
-import{av as e}from"./index-ByVWGEJW.js";async function t(t){var a;try{const n=`${e.wxAppBaseUrl.replace(/\/wxapp\/?$/,"")}/public/captcha-settings`,r=await Promise.race([fetch(n).then(e=>e.json()),new Promise(e=>setTimeout(()=>e(null),5e3))]);return!1!==(null==(a=null==r?void 0:r.places)?void 0:a[t])}catch{return!0}}export{t as c};
