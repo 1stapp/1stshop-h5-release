@@ -6,6 +6,7 @@
  *     同时写入结构化数据（JSON-LD）和正文快照，给不执行 JS 的 AI 抓取工具看（GEO）
  *   - /sitemap.xml、/robots.txt、/llms.txt、搜索引擎站长平台验证文件：按商户返回
  *   （/ads.txt 在 functions/ads.txt.js）
+ *   - 带哈希的 JS / CSS 设一年的浏览器缓存（平台店铺也靠这里，见 HASHED_RE）
  *
  * 店铺子域名（*.{SHOP_SUBDOMAIN_DOMAIN}，海外 1stshop.net）和 CNAME 到 shop.1stshop.net 的自定义域名先经过 Worker「1stshop-h5-router」
  * （仓库存档 cloudflare/h5-router.js），那里已经做了这些事，并且对 Pages 的结果做了不分域名的共享缓存；
@@ -147,10 +148,28 @@ async function withSeo(pageRes, host, url) {
  */
 const INDEX_PAGE_RE = /^\/pages\/(?:.+\/)?index$/;
 
+/**
+ * 文件名带内容哈希的 JS / CSS（/assets/index-CfIKffzL.js）：内容变了文件名就变，让浏览器存一年、不再每次来问有没有更新。
+ * 必须核对返回的类型：文件不存在时 Pages 回的是 200 + 首页 HTML（_redirects），把它存一年这个顾客就一直打不开。
+ * 国内 EdgeOne 自己会设，但只认带数字的哈希，所以 vite.config.ts 里哈希用十六进制。
+ */
+const HASHED_RE = /^\/assets\/[^/]+[.-][A-Za-z0-9_-]{8}\.(js|css)$/;
+
+async function hashedAsset(res, ext) {
+  const type = res.headers.get('Content-Type') || '';
+  if (res.status !== 200 || !type.includes(ext === 'js' ? 'javascript' : 'text/css')) return res;
+  const out = new Response(res.body, res);
+  out.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  return out;
+}
+
 export async function onRequest(context) {
   const { request } = context;
   const indexPage = (request.method === 'GET' || request.method === 'HEAD') && INDEX_PAGE_RE.test(new URL(request.url).pathname);
   const next = () => (indexPage ? context.next(new Request(new URL('/', request.url), request)) : context.next());
+  // 和店铺无关，经过平台 Worker 的请求也在这里设（Worker 原样转给浏览器）
+  const hashed = HASHED_RE.exec(new URL(request.url).pathname);
+  if (hashed) return hashedAsset(await next(), hashed[1]);
   // 经过平台 Worker 的请求 / 不在 Cloudflare 上：交给别处
   if (!request.cf || request.headers.get('X-Customer-Domain')) return next();
   API = String((context.env && context.env.H5_API_BASE) || '').trim().replace(/\/+$/, '') || DEFAULT_API;
