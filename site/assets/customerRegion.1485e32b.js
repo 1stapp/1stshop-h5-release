@@ -1,0 +1,1 @@
+import{I as n}from"./index-87e55759.js";const o="china";async function r(){var r;try{const o=null==(r=await n({url:"/configs/poster_config"}))?void 0:r.customerRegion;if("china"===o||"global"===o)return o}catch{}return o}export{o as D,r as l};
