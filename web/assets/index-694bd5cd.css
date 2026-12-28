@@ -1,0 +1,1 @@
+.scan-page[data-v-56a20b12]{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f8f9fa}.scan-spinner[data-v-56a20b12]{width:1.75rem;height:1.75rem;border-radius:50%;border:.1875rem solid rgba(0,196,204,.2);border-top-color:#00c4cc;animation:scan-spin-56a20b12 .8s linear infinite}@keyframes scan-spin-56a20b12{to{transform:rotate(360deg)}}

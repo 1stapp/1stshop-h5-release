@@ -1,0 +1,1 @@
+function t(t){const a=window;if(!a.gtag){a.dataLayer=a.dataLayer||[],a.gtag=function(){a.dataLayer.push(arguments)},a.gtag("js",new Date);const e=document.createElement("script");e.async=!0,e.src=`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(t)}`,document.head.appendChild(e)}return a.gtag}export{t as e};
