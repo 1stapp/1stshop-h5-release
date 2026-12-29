@@ -150,13 +150,17 @@ const INDEX_PAGE_RE = /^\/pages\/(?:.+\/)?index$/;
 
 /**
  * 文件名带内容哈希的 JS / CSS（/assets/index-CfIKffzL.js）：内容变了文件名就变，让浏览器存一年、不再每次来问有没有更新。
- * 必须核对返回的类型：文件不存在时 Pages 回的是 200 + 首页 HTML（_redirects），把它存一年这个顾客就一直打不开。
+ * 必须核对返回的类型：文件不存在时（发布后旧文件就没了）Pages 回的是 200 + 首页 HTML（_redirects），
+ * 域名的浏览器缓存设置还会让它存 4 小时，这段时间刷新也打不开，所以改成 404、不许存。
  * 国内 EdgeOne 自己会设，但只认带数字的哈希，所以 vite.config.ts 里哈希用十六进制。
  */
 const HASHED_RE = /^\/assets\/[^/]+[.-][A-Za-z0-9_-]{8}\.(js|css)$/;
 
 async function hashedAsset(res, ext) {
   const type = res.headers.get('Content-Type') || '';
+  if (res.status === 200 && type.includes('text/html')) {
+    return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  }
   if (res.status !== 200 || !type.includes(ext === 'js' ? 'javascript' : 'text/css')) return res;
   const out = new Response(res.body, res);
   out.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
