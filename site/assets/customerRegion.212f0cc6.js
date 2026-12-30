@@ -1,1 +1,0 @@
-import{A as o}from"./index-433babc8.js";const n="global";async function r(){var r;try{const n=null==(r=await o({url:"/configs/poster_config"}))?void 0:r.customerRegion;if("china"===n||"global"===n)return n}catch{}return n}export{n as D,r as l};
